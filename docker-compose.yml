@@ -76,10 +76,10 @@ services:
     networks:
       - proxy
 
-  all-cash-server:
-    image: ${ALL_CASH_SERVER_IMAGE}:latest
+  all-cash:
+    image: ${ALL_CASH_IMAGE}:latest
     pull_policy: always
-    container_name: all-cash-server
+    container_name: all-cash
     restart: unless-stopped
     user: ${ALL_CASH_DOCKER_USER}
     environment:
@@ -93,18 +93,24 @@ services:
       - ALL_CASH_SERVER_CORS_ORIGINS=${ALL_CASH_SERVER_CORS_ORIGINS}
     volumes:
       - ${DATA_ROOT}/all-cash:/app/data
-    ports:
-      - "${ALL_CASH_SERVER_PORT}"
     networks:
       - proxy
 
-  all-cash-web:
-    image: ${ALL_CASH_WEB_IMAGE}:latest
+  vibe-memory:
+    image: ${VIBE_MEMORY_IMAGE}:latest
     pull_policy: always
-    container_name: all-cash-web
+    container_name: vibe-memory
     restart: unless-stopped
-    ports:
-      - "80"
+    user: ${VIBE_MEMORY_DOCKER_USER}
+    stop_grace_period: 35s        # сервер даёт загрузкам до 30 с на завершение
+    environment:
+      - VIBE_MEMORY_SERVER_PORT=${VIBE_MEMORY_SERVER_PORT}
+      - VIBE_MEMORY_WEB_PORT=${VIBE_MEMORY_WEB_PORT}
+      - VIBE_MEMORY_SERVER_CORS_ORIGINS=${VIBE_MEMORY_SERVER_CORS_ORIGINS}
+      - VIBE_MEMORY_APP_MIN_FREE_MB=${VIBE_MEMORY_APP_MIN_FREE_MB}
+      - VIBE_MEMORY_APP_LOG_LEVEL=${VIBE_MEMORY_APP_LOG_LEVEL}
+    volumes:
+      - ${DATA_ROOT}/vibe-memory:/app/data
     networks:
       - proxy
 
