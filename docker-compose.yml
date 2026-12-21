@@ -113,22 +113,6 @@ services:
       - ${DATA_ROOT}/vibe-memory:/app/data
     networks:
       - proxy
-
-  # home-remind:
-  #   image: ${HOME_REMIND_IMAGE}:latest
-  #   pull_policy: always
-  #   container_name: home-remind
-  #   restart: unless-stopped
-  #   user: "${HOME_REMIND_DOCKER_USER:-10001:10001}"
-  #   environment:
-  #     HOME_REMIND_LISTEN_ADDR: ":${HOME_REMIND_PORT:-8000}"
-  #     HOME_REMIND_DB_FILE: /app/data/home-remind-app.db
-  #     HOME_REMIND_USERS: "${HOME_REMIND_USERS:?HOME_REMIND_USERS must be set in .env}"
-  #   volumes:
-  #     - ${DATA_ROOT}/home-remind:/app/data
-  #   networks:
-  #     - proxy
-
 networks:
   proxy:
     name: proxy
