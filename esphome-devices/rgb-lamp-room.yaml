@@ -1,5 +1,5 @@
 esphome:
-  name: voice-assistant-lamp-esp32
+  name: rgb-lamp-room-esp32
   friendly_name: RGB Night Light
   platformio_options:
     board_build.flash_mode: dio
