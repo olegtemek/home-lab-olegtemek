@@ -1,36 +1,4 @@
 services:
-  npm:
-    image: jc21/nginx-proxy-manager:latest
-    container_name: npm
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-      - "81:81"
-    dns:
-      - 1.1.1.1
-      - 8.8.8.8
-    volumes:
-      - ${DATA_ROOT}/npm/data:/data
-      - ${DATA_ROOT}/npm/letsencrypt:/etc/letsencrypt
-    networks:
-      - proxy
-    healthcheck:
-      test: ["CMD", "/usr/bin/check-health"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 40s
-
-  esphome:
-    image: ghcr.io/esphome/esphome:latest
-    container_name: esphome
-    restart: unless-stopped
-    network_mode: host
-    volumes:
-      - ${DATA_ROOT}/esphome/config:/config
-      - /etc/localtime:/etc/localtime:ro
-
   vaultwarden:
     image: vaultwarden/server:latest
     container_name: vaultwarden
@@ -42,37 +10,6 @@ services:
       - ${DATA_ROOT}/vaultwarden:/data
     expose:
       - "80"
-    networks:
-      - proxy
-
-  photoprism:
-    image: photoprism/photoprism:latest
-    container_name: photoprism
-    restart: unless-stopped
-    environment:
-      - PHOTOPRISM_ADMIN_USER=${PHOTOPRISM_ADMIN_USER}
-      - PHOTOPRISM_ADMIN_PASSWORD=${PHOTOPRISM_ADMIN_PASSWORD}
-      - PHOTOPRISM_DATABASE_DRIVER=${PHOTOPRISM_DATABASE_DRIVER}
-      - PHOTOPRISM_ORIGINALS_LIMIT=${PHOTOPRISM_ORIGINALS_LIMIT}
-      - PHOTOPRISM_SITE_URL=${PHOTOPRISM_SITE_URL}
-    working_dir: /photoprism
-    volumes:
-      - ${DATA_ROOT}/photoprism/photos:/photoprism/originals
-      - ${DATA_ROOT}/photoprism/storage:/photoprism/storage
-    expose:
-      - "2342"
-    networks:
-      - proxy
-
-  filebrowser:
-    image: filebrowser/filebrowser:latest
-    container_name: filebrowser
-    expose:
-      - "80"
-    volumes:
-      - ${DATA_ROOT}/filebrowser/share:/srv
-      - ${DATA_ROOT}/filebrowser/data:/data
-    restart: unless-stopped
     networks:
       - proxy
 
@@ -95,24 +32,17 @@ services:
       - ${DATA_ROOT}/all-cash:/app/data
     networks:
       - proxy
-
-  vibe-memory:
-    image: ${VIBE_MEMORY_IMAGE}:latest
-    pull_policy: always
-    container_name: vibe-memory
+  
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
     restart: unless-stopped
-    user: ${VIBE_MEMORY_DOCKER_USER}
-    stop_grace_period: 35s        # сервер даёт загрузкам до 30 с на завершение
+    command: tunnel --no-autoupdate run
     environment:
-      - VIBE_MEMORY_SERVER_PORT=${VIBE_MEMORY_SERVER_PORT}
-      - VIBE_MEMORY_WEB_PORT=${VIBE_MEMORY_WEB_PORT}
-      - VIBE_MEMORY_SERVER_CORS_ORIGINS=${VIBE_MEMORY_SERVER_CORS_ORIGINS}
-      - VIBE_MEMORY_APP_MIN_FREE_MB=${VIBE_MEMORY_APP_MIN_FREE_MB}
-      - VIBE_MEMORY_APP_LOG_LEVEL=${VIBE_MEMORY_APP_LOG_LEVEL}
-    volumes:
-      - ${DATA_ROOT}/vibe-memory:/app/data
+      - TUNNEL_TOKEN=${CLOUDFLARED_TUNNEL_TOKEN}
     networks:
       - proxy
+
 networks:
   proxy:
     name: proxy
