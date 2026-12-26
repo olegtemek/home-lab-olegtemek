@@ -45,8 +45,6 @@ services:
 
   service-puller:
     image: ${SERVICE_PULLER_IMAGE}:latest
-    profiles:
-      - deploy
     restart: unless-stopped
     environment:
       DEPLOY_TOKEN: ${SERVICE_PULLER_DEPLOY_TOKEN:-}
