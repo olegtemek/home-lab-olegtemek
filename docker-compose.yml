@@ -43,6 +43,31 @@ services:
     networks:
       - proxy
 
+  service-puller:
+    image: ${SERVICE_PULLER_IMAGE}:latest
+    profiles:
+      - deploy
+    restart: unless-stopped
+    environment:
+      DEPLOY_TOKEN: ${SERVICE_PULLER_DEPLOY_TOKEN:-}
+      DEPLOY_SERVICES: ${SERVICE_PULLER_DEPLOY_SERVICES:-}
+      DOCKER_HOST: unix:///var/run/docker.sock
+    working_dir: ${SERVICE_PULLER_PROJECT_DIR:-${PWD}}
+    expose:
+      - "8080"
+    volumes:
+      - type: bind
+        source: ${SERVICE_PULLER_DOCKER_SOCKET:-/var/run/docker.sock}
+        target: /var/run/docker.sock
+        bind:
+          create_host_path: false
+      - type: bind
+        source: .
+        target: ${SERVICE_PULLER_PROJECT_DIR:-${PWD}}
+        read_only: true
+        bind:
+          create_host_path: false
+
 networks:
   proxy:
     name: proxy
