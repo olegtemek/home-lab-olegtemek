@@ -54,6 +54,7 @@ services:
   service-puller:
     build: ./service-puller
     restart: unless-stopped
+    container_name: service-puller
     environment:
       DEPLOY_TOKEN: ${SERVICE_PULLER_DEPLOY_TOKEN:-}
       DEPLOY_SERVICES: ${SERVICE_PULLER_DEPLOY_SERVICES:-}
