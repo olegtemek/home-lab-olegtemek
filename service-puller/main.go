@@ -62,6 +62,9 @@ func main() {
 		project:   project,
 	}
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
 	mux.HandleFunc("POST /deploy/{service_name}", handler.deploy)
 
 	server := &http.Server{
