@@ -30,6 +30,14 @@ services:
       - ALL_CASH_SERVER_CORS_ORIGINS=${ALL_CASH_SERVER_CORS_ORIGINS}
     volumes:
       - ${DATA_ROOT}/all-cash:/app/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null "http://127.0.0.1:${ALL_CASH_SERVER_PORT:-8000}/health" && wget -q -O /dev/null http://127.0.0.1:8080/
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
     networks:
       - proxy
   
@@ -44,7 +52,7 @@ services:
       - proxy
 
   service-puller:
-    image: ${SERVICE_PULLER_IMAGE}:latest
+    build: ./service-puller
     restart: unless-stopped
     environment:
       DEPLOY_TOKEN: ${SERVICE_PULLER_DEPLOY_TOKEN:-}
