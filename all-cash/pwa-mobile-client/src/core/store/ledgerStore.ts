@@ -29,7 +29,7 @@ import {
   type Payload,
   type UUID
 } from '../model/ledger'
-import { currencyDisplayName, money, type CurrencyCode, type Direction, type Money } from '../model/money'
+import { currencyDisplayName, money, type CurrencyCode, type Money } from '../model/money'
 import type { PaletteColor } from '../model/palette'
 import {
   emptySnapshot,
@@ -958,15 +958,15 @@ export class LedgerStore {
       total = add(total, amount.amount)
     }
 
-    return { total: money(total, currency), days: this.makeDays(matching, 'incoming') }
+    return { total: money(total, currency), days: this.makeDays(matching) }
   }
 
   private incomingAmount(operation: MoneyOperation): Money | null {
     const payload = operation.payload
-    const accountID = payload.kind === 'transfer' ? payload.to : payload.account
-    const amount = payload.kind === 'transfer' ? payload.received : payload.amount
-    return amount.amount > 0 && balanceEffect(operation, accountID, this.debtOriginOf(operation)) > 0
-      ? amount
+    if (payload.kind === 'transfer' || payload.amount.amount <= 0) return null
+
+    return balanceEffect(operation, payload.account, this.debtOriginOf(operation)) > 0
+      ? payload.amount
       : null
   }
 
@@ -1043,7 +1043,7 @@ export class LedgerStore {
     this.days.value = this.makeDays(this.sortedOperations())
   }
 
-  private makeDays(operations: MoneyOperation[], direction?: Direction): OperationDay[] {
+  private makeDays(operations: MoneyOperation[]): OperationDay[] {
     const categories = this.categoryIndex()
     const accounts = this.accountIndex()
 
@@ -1060,11 +1060,9 @@ export class LedgerStore {
       .map(([day, dayOperations]) => ({
         id: day,
         title: makeDayTitle(new Date(day)),
-        rows: dayOperations.map((operation) => {
-          const row = makeRowModel(operation, categories, accounts, this.debtOriginOf(operation))
-          if (direction) row.amounts = row.amounts.filter((amount) => amount.direction === direction)
-          return row
-        })
+        rows: dayOperations.map((operation) =>
+          makeRowModel(operation, categories, accounts, this.debtOriginOf(operation))
+        )
       }))
   }
 
