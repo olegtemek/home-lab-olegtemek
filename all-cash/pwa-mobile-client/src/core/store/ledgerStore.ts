@@ -29,7 +29,7 @@ import {
   type Payload,
   type UUID
 } from '../model/ledger'
-import { currencyDisplayName, money, type CurrencyCode, type Money } from '../model/money'
+import { currencyDisplayName, money, type CurrencyCode, type Direction, type Money } from '../model/money'
 import type { PaletteColor } from '../model/palette'
 import {
   emptySnapshot,
@@ -117,6 +117,16 @@ export class LedgerStore {
     void this.revision.value
     const seen = new Set<CurrencyCode>()
     for (const account of this.rawAccounts) seen.add(account.currency)
+    return [...seen].sort()
+  })
+
+  readonly incomingCurrencies = computed(() => {
+    void this.revision.value
+    const seen = new Set(this.analyticsCurrencies.value)
+    for (const operation of this.operations) {
+      const amount = this.incomingAmount(operation)
+      if (amount) seen.add(amount.currency)
+    }
     return [...seen].sort()
   })
 
@@ -934,6 +944,32 @@ export class LedgerStore {
     return this.makeDays(matching)
   }
 
+  incomingReport(period: AnalyticsPeriod, currency: CurrencyCode): { total: Money; days: OperationDay[] } {
+    void this.revision.value
+    const matching: MoneyOperation[] = []
+    let total = 0
+
+    for (const operation of this.sortedOperations()) {
+      if (!period.contains(new Date(operation.date))) continue
+      const amount = this.incomingAmount(operation)
+      if (!amount || amount.currency !== currency) continue
+
+      matching.push(operation)
+      total = add(total, amount.amount)
+    }
+
+    return { total: money(total, currency), days: this.makeDays(matching, 'incoming') }
+  }
+
+  private incomingAmount(operation: MoneyOperation): Money | null {
+    const payload = operation.payload
+    const accountID = payload.kind === 'transfer' ? payload.to : payload.account
+    const amount = payload.kind === 'transfer' ? payload.received : payload.amount
+    return amount.amount > 0 && balanceEffect(operation, accountID, this.debtOriginOf(operation)) > 0
+      ? amount
+      : null
+  }
+
   private repaymentsOf(debtID: UUID): MoneyOperation[] {
     return this.operations.filter(
       (operation) => operation.payload.kind === 'repayment' && operation.payload.debt === debtID
@@ -1007,7 +1043,7 @@ export class LedgerStore {
     this.days.value = this.makeDays(this.sortedOperations())
   }
 
-  private makeDays(operations: MoneyOperation[]): OperationDay[] {
+  private makeDays(operations: MoneyOperation[], direction?: Direction): OperationDay[] {
     const categories = this.categoryIndex()
     const accounts = this.accountIndex()
 
@@ -1024,9 +1060,11 @@ export class LedgerStore {
       .map(([day, dayOperations]) => ({
         id: day,
         title: makeDayTitle(new Date(day)),
-        rows: dayOperations.map((operation) =>
-          makeRowModel(operation, categories, accounts, this.debtOriginOf(operation))
-        )
+        rows: dayOperations.map((operation) => {
+          const row = makeRowModel(operation, categories, accounts, this.debtOriginOf(operation))
+          if (direction) row.amounts = row.amounts.filter((amount) => amount.direction === direction)
+          return row
+        })
       }))
   }
 

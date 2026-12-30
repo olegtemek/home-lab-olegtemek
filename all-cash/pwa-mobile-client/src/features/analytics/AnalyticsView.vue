@@ -12,19 +12,31 @@ import ScreenHeader from '@/design/ScreenHeader.vue'
 import SegmentedControl from '@/design/SegmentedControl.vue'
 import CategoryOperationsView from './CategoryOperationsView.vue'
 import SpendingDonut from './SpendingDonut.vue'
-import { useIncrementalList } from '@/design/incrementalList'
+import { useIncrementalGroups, useIncrementalList } from '@/design/incrementalList'
+import OperationDetailSheet from '@/features/operations/OperationDetailSheet.vue'
+import OperationRow from '@/features/operations/OperationRow.vue'
 import { AnalyticsPeriod, operationsWording, periodInSentence, shareTitle } from '@/core/model/analytics'
 import { formatBalance, preferredCurrency, type CurrencyCode } from '@/core/model/money'
 import { paletteVar } from '@/core/model/palette'
 import { ledgerStore as store } from '@/core/store/ledgerStore'
 
+type AnalyticsMode = 'expenses' | 'incoming'
+
 const period = ref(AnalyticsPeriod.current())
+const mode = ref<AnalyticsMode>('expenses')
+const modes: { value: AnalyticsMode; title: string }[] = [
+  { value: 'expenses', title: t('an.expenses') },
+  { value: 'incoming', title: t('an.incoming') }
+]
 const chosenCurrency = ref<CurrencyCode | null>(null)
 const openCategoryID = ref<string | null>(null)
+const openOperationID = ref<string | null>(null)
 
 const phase = store.phase
 
-const currencies = computed(() => store.analyticsCurrencies.value)
+const currencies = computed(() =>
+  mode.value === 'incoming' ? store.incomingCurrencies.value : store.analyticsCurrencies.value
+)
 
 const currency = computed<CurrencyCode>(() => {
   const chosen = chosenCurrency.value
@@ -41,6 +53,14 @@ const {
   hasMore: hasMoreCategories,
   showMore: showMoreCategories
 } = useIncrementalList(reportCategories, { resetOn: () => [period.value.id, currency.value] })
+
+const incoming = computed(() => store.incomingReport(period.value, currency.value))
+const incomingDays = computed(() => incoming.value.days)
+const {
+  visible: visibleIncomingDays,
+  hasMore: hasMoreIncoming,
+  showMore: showMoreIncoming
+} = useIncrementalGroups(incomingDays, { resetOn: () => [period.value.id, currency.value] })
 
 const earliestPeriod = computed(() => {
   const range = store.operationDateRange.value
@@ -101,6 +121,8 @@ onMounted(() => {
 
     <template v-else>
       <div class="controls">
+        <SegmentedControl v-model="mode" :label="t('tabs.analytics')" :options="modes" />
+
         <div class="period">
           <button
             type="button"
@@ -143,8 +165,39 @@ onMounted(() => {
         />
       </div>
 
+      <template v-if="mode === 'incoming'">
+        <EmptyState
+          v-if="incomingDays.length === 0"
+          :title="t('an.noIncoming')"
+          symbol="tray"
+          :description="
+            currencies.length > 1
+              ? t('an.noIncomingCurrency', { period: periodInSentence(period.title), currency })
+              : t('an.noIncomingPeriod', { period: periodInSentence(period.title) })
+          "
+        />
+
+        <div v-else class="body">
+          <div class="total">
+            <p class="total__value numeric">{{ formatBalance(incoming.total.amount, incoming.total.currency) }}</p>
+            <p class="text-subheadline secondary">{{ t('an.monthIncoming') }}</p>
+          </div>
+
+          <FormCard v-for="day in visibleIncomingDays" :key="day.id" :title="day.title">
+            <template v-for="(row, index) in day.rows" :key="row.id">
+              <FormDivider v-if="index > 0" />
+              <button type="button" class="incoming-row" @click="openOperationID = row.id">
+                <OperationRow :model="row" />
+              </button>
+            </template>
+          </FormCard>
+
+          <LoadMoreSentinel v-if="hasMoreIncoming" @visible="showMoreIncoming" />
+        </div>
+      </template>
+
       <EmptyState
-        v-if="report.categories.length === 0"
+        v-else-if="report.categories.length === 0"
         :title="t('an.noExpenses')"
         symbol="chart.pie"
         :description="
@@ -197,6 +250,13 @@ onMounted(() => {
       :period="period"
       :currency="currency"
       @close="openCategoryID = null"
+    />
+
+    <OperationDetailSheet
+      v-if="openOperationID"
+      :operation-id="openOperationID"
+      read-only
+      @close="openOperationID = null"
     />
   </div>
 </template>
@@ -304,5 +364,10 @@ onMounted(() => {
 .spending__amount {
   flex: 0 0 auto;
   font-weight: 500;
+}
+
+.incoming-row {
+  display: block;
+  width: 100%;
 }
 </style>

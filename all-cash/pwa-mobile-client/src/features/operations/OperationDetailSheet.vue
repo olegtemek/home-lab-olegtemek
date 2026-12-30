@@ -15,7 +15,7 @@ import { paletteVar } from '@/core/model/palette'
 import { ledgerStore as store } from '@/core/store/ledgerStore'
 import { detailAccessibilityLabel, detailSyncTitle, type DetailAmount } from '@/core/store/models'
 
-const props = defineProps<{ operationId: string }>()
+const props = defineProps<{ operationId: string; readOnly?: boolean }>()
 const emit = defineEmits<{ close: []; edit: [string]; openDebt: [string] }>()
 
 const isConfirmingDeletion = ref(false)
@@ -87,7 +87,7 @@ async function confirmDeletion(): Promise<void> {
           </span>
         </FieldRow>
 
-        <template v-if="detail.debtID && hasDebt">
+        <template v-if="!readOnly && detail.debtID && hasDebt">
           <FormDivider />
           <FieldRow symbol="person.text.rectangle" as="button" @click="emit('openDebt', detail.debtID!)">
             <span>{{ t('common.debt') }}</span>
@@ -106,7 +106,7 @@ async function confirmDeletion(): Promise<void> {
       </FormCard>
     </div>
 
-    <template v-if="detail" #bottom>
+    <template v-if="detail && !readOnly" #bottom>
       <div class="detail__actions">
         <AppButton v-if="detail.isEditable" full-width @click="emit('edit', operationId)">
           <AppIcon name="pencil" :size="18" />
